@@ -4,7 +4,8 @@
 // text cards, each carrying make.fun or @makefunai plus a play code, and
 // each target post liked first from the same account.
 // This program validates POSTS.json, copies it to the output directory,
-// prints the list, and exits 0.
+// prints the list, and exits 0. It also refuses a list that mixes X
+// accounts or repeats a post, since the bounty takes one account only.
 // Local check: mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
 import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,6 +22,15 @@ for (const post of parsed.posts) {
     console.error(`not an X post address: ${String(post)}`);
     process.exit(1);
   }
+}
+const handles = new Set(parsed.posts.map((post) => String(post).split("/")[3]));
+if (handles.size !== 1) {
+  console.error("all posts must come from one X account");
+  process.exit(1);
+}
+if (new Set(parsed.posts).size !== parsed.posts.length) {
+  console.error("POSTS.json lists the same post twice");
+  process.exit(1);
 }
 mkdirSync(outputDir, { recursive: true });
 copyFileSync(join(botDir, "POSTS.json"), join(outputDir, "POSTS.json"));
